@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайный Санта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#a3111f;--bg2:#6a0a14;--ink:#fff8ee;--muted:#ffd9cf;--tag:#fff4dc;--tagInk:#5a0a12;--gold:#f2b33d;--pine:#145a3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,var(--bg),var(--bg2));color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.snow{position:fixed;inset:0;pointer-events:none;opacity:.5}
+main{position:relative;max-width:900px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 48px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 10px;font-weight:800}
+.lead{color:var(--muted);margin:0 0 28px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px}
+.tag{position:relative;appearance:none;border:0;cursor:pointer;font:inherit;color:var(--tagInk);background:var(--tag);
+ min-height:84px;padding:18px 14px 14px 34px;border-radius:6px 14px 14px 6px;text-align:left;
+ clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%);box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .15s}
+.tag::before{content:"";position:absolute;left:14px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg2);box-shadow:inset 0 0 0 2px var(--gold)}
+.tag b{display:block;font-size:28px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.tag small{font-size:13px;color:#8a4a4a}
+.tag:hover:not(:disabled){transform:translateY(-3px) rotate(-1deg)}
+.tag:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.tag:disabled{cursor:not-allowed}
+.tag.taken{background:#9a9a9a;color:#4a4a4a}
+.tag.taken small{color:#4a4a4a}
+.tag.taken::before{background:#6a6a6a;box-shadow:none}
+.tag.mine{background:var(--gold);cursor:pointer}
+.note{margin-top:28px;font-size:14px;color:var(--muted)}
+.status{min-height:24px;font-size:14px;color:var(--muted);margin:-12px 0 16px}
+.ov{position:fixed;inset:0;background:rgba(20,0,4,.62);display:none;place-items:center;padding:16px;z-index:5}
+.ov.on{display:grid}
+.card{background:var(--tag);color:var(--tagInk);border-radius:18px;padding:28px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.card h2{margin:0 0 8px;font-size:24px;line-height:1.15}
+.card p{margin:0 0 20px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;font:inherit;font-weight:700;min-height:48px;padding:0 22px;border-radius:999px;cursor:pointer;background:var(--pine);color:#fff}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#reveal,#setup{display:none;text-align:center}
+#reveal.on,#setup.on{display:block}
+.stage{position:relative;width:min(320px,80vw);aspect-ratio:1;margin:10px auto 8px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#lid{transform-origin:50% 40%;transition:transform .9s cubic-bezier(.3,1.4,.5,1) .3s}
+.open #lid{transform:translate(18px,-90px) rotate(18deg)}
+.res{opacity:0;transform:translateY(20px) scale(.9);transition:all .7s ease 1s}
+.open .res{opacity:1;transform:none}
+.big{display:inline-block;font-size:clamp(56px,14vw,96px);font-weight:800;line-height:1;color:var(--tagInk);background:var(--gold);padding:14px 30px;border-radius:16px;box-shadow:0 8px 0 rgba(0,0,0,.2);font-variant-numeric:tabular-nums;margin:6px 0 14px}
+.res p{margin:0 auto 18px;max-width:46ch;color:var(--muted)}
+#reveal .btn,#setup .btn{background:var(--tag);color:var(--tagInk)}
+@media (prefers-reduced-motion:reduce){#lid,.res,.tag{transition:none}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tag b{font-size:24px}}
+</style>
+</head>
+<body>
+<svg class="snow" aria-hidden="true" width="100%" height="100%"><defs><pattern id="sn" width="140" height="140" patternUnits="userSpaceOnUse"><g fill="#fff"><circle cx="20" cy="30" r="2"/><circle cx="90" cy="12" r="1.5"/><circle cx="60" cy="80" r="2.5"/><circle cx="120" cy="100" r="1.5"/><circle cx="30" cy="120" r="1.2"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#sn)"/></svg>
+
+<main>
+<section id="pick">
+  <h1>Тайный Санта</h1>
+  <p class="lead">Найди бирку со своим номером и нажми на неё. Коробка откроется и покажет номер коллеги, которому ты даришь подарок. Открытая бирка становится серой, и больше её открыть нельзя.</p>
+  <div class="status" id="status">Загружаю, какие номера уже открыты…</div>
+  <div class="grid" id="grid"></div>
+  <p class="note">Никто не получит самого себя. Результат показывается только один раз, в этом браузере. Запиши номер!</p>
+</section>
+
+<section id="setup">
+  <h1>Жеребьёвка</h1>
+  <p class="lead" id="setupText" style="margin-inline:auto">Нажми кнопку один раз, чтобы случайно распределить пары. Пары сохранятся в базе, и их никто не увидит, даже ты.</p>
+  <button class="btn" id="drawBtn" type="button">Провести жеребьёвку</button>
+</section>
+
+<section id="reveal" aria-live="polite">
+  <div class="stage">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <ellipse cx="100" cy="186" rx="70" ry="8" fill="rgba(0,0,0,.25)"/>
+      <rect x="38" y="90" width="124" height="94" rx="6" fill="#145a3a"/>
+      <rect x="38" y="90" width="124" height="94" rx="6" fill="url(#shade)"/>
+      <rect x="92" y="90" width="16" height="94" fill="#f2b33d"/>
+      <defs><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
+      <g id="lid">
+        <rect x="30" y="70" width="140" height="26" rx="5" fill="#1b6e48"/>
+        <rect x="92" y="70" width="16" height="26" fill="#ffc957"/>
+        <path d="M100 70c-18-26-44-24-40-8 3 10 26 10 40 8zM100 70c18-26 44-24 40-8-3 10-26 10-40 8z" fill="#f2b33d" stroke="#c98a1a" stroke-width="2"/>
+        <circle cx="100" cy="68" r="7" fill="#c98a1a"/>
+      </g>
+    </svg>
+  </div>
+  <div class="res">
+    <div id="who" style="color:var(--muted)"></div>
+    <div class="big" id="target">—</div>
+    <p>Подготовь подарок для этого коллеги и держи всё в секрете до вручения.</p>
+    <button class="btn" id="back" type="button">К списку номеров</button>
+  </div>
+</section>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dq">
+  <div class="card">
+    <h2 id="dq">Это твой номер?</h2>
+    <p id="dt"></p>
+    <div class="row">
+      <button class="btn" id="yes" type="button">Да, открыть коробку</button>
+      <button class="btn ghost" id="no" type="button">Нет, назад</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ===== Вставь сюда конфиг своего проекта Firebase (Project settings → Your apps → Config) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDnkamW21yCvIvKmb4CzJYtJ3P2P_xvSN4",
+  authDomain: "secret-santa-a3b9d.firebaseapp.com",
+  projectId: "secret-santa-a3b9d",
+  storageBucket: "secret-santa-a3b9d.firebasestorage.app",
+  messagingSenderId: "217734184249",
+  appId: "1:217734184249:web:ebe8c05a0c480047f73ce8"
+};
+// ==============================================================================================
+
+const NUMS=["2729","2722","2739","2759","2929","2276","2849","2269","2429","2719","2379"];
+const $=id=>document.getElementById(id);
+const grid=$('grid'),status=$('status'),ov=$('ov');
+let taken={},myNums=new Set(),chosen=null,busy=false;
+let fs,db,uid;
+
+function render(){
+  grid.innerHTML=NUMS.map(n=>{
+    const mine=myNums.has(n),isTaken=taken[n]&&!mine;
+    const cls=mine?' mine':isTaken?' taken':'';
+    const lbl=mine?'твой — открыть снова':isTaken?'уже открыт':'свободен';
+    return `<button class="tag${cls}" type="button" data-n="${n}" ${isTaken||!db?'disabled':''}><b>${n}</b><small>${lbl}</small></button>`;
+  }).join('');
+}
+function showResult(n,to){
+  $('pick').style.display='none';
+  const r=$('reveal');r.classList.remove('open');r.classList.add('on');
+  $('who').textContent='Ты — '+n+'. Ты даришь подарок коллеге:';
+  $('target').textContent=to;
+  window.scrollTo(0,0);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.add('open')));
+}
+async function readPair(n){
+  const s=await fs.getDoc(fs.doc(db,'pairs',n));
+  return s.exists()?String(s.data().to):'?';
+}
+async function open(n){
+  if(myNums.has(n)){showResult(n,await readPair(n));return}
+  chosen=n;$('dt').textContent='Номер '+n+'. После открытия бирка станет серой, и больше её никто не откроет.';
+  ov.classList.add('on');$('yes').focus();
+}
+async function claim(n){
+  if(busy)return;busy=true;$('yes').disabled=true;
+  try{
+    await fs.setDoc(fs.doc(db,'claims',n),{uid,at:fs.serverTimestamp()});
+    myNums.add(n);taken[n]=true;
+    try{localStorage.setItem('santa-num',n)}catch(e){}
+    ov.classList.remove('on');render();
+    showResult(n,await readPair(n));
+  }catch(e){
+    ov.classList.remove('on');taken[n]=true;render();
+    status.textContent='Этот номер уже открыт кем-то другим.';
+  }finally{busy=false;$('yes').disabled=false}
+}
+
+grid.addEventListener('click',e=>{const b=e.target.closest('.tag');if(b&&!b.disabled)open(b.dataset.n)});
+$('yes').addEventListener('click',()=>claim(chosen));
+$('no').addEventListener('click',()=>ov.classList.remove('on'));
+ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')ov.classList.remove('on')});
+$('back').addEventListener('click',()=>{$('reveal').classList.remove('on','open');$('pick').style.display=''});
+
+async function setup(){
+  $('pick').style.display='none';$('setup').classList.add('on');
+  const meta=await fs.getDoc(fs.doc(db,'meta','draw'));
+  if(meta.exists()){$('setupText').textContent='Жеребьёвка уже проведена. Отправь коллегам ссылку без ?setup.';$('drawBtn').style.display='none';return}
+  $('drawBtn').addEventListener('click',async()=>{
+    $('drawBtn').disabled=true;
+    const a=[...NUMS],r=new Uint32Array(a.length);crypto.getRandomValues(r);
+    for(let i=a.length-1;i>0;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]]}
+    const b=fs.writeBatch(db);
+    a.forEach((n,i)=>b.set(fs.doc(db,'pairs',n),{to:a[(i+1)%a.length]}));
+    b.set(fs.doc(db,'meta','draw'),{at:fs.serverTimestamp(),count:a.length});
+    try{await b.commit();$('setupText').textContent='Готово! Пары распределены. Отправь коллегам ссылку на сайт без ?setup.';$('drawBtn').style.display='none'}
+    catch(e){$('setupText').textContent='Ошибка: '+e.message;$('drawBtn').disabled=false}
+  });
+}
+
+render();
+(async()=>{
+  if(!firebaseConfig){status.textContent='Сайт ещё не подключён к Firebase: вставь firebaseConfig в index.html.';return}
+  try{
+    const v='10.12.2',base='https://www.gstatic.com/firebasejs/'+v+'/';
+    const {initializeApp}=await import(base+'firebase-app.js');
+    const auth=await import(base+'firebase-auth.js');
+    fs=await import(base+'firebase-firestore.js');
+    const app=initializeApp(firebaseConfig);
+    db=fs.getFirestore(app);
+    const a=auth.getAuth(app);
+    uid=(await auth.signInAnonymously(a)).user.uid;
+    if(new URLSearchParams(location.search).has('setup'))return setup();
+    fs.onSnapshot(fs.collection(db,'claims'),qs=>{
+      taken={};
+      qs.docs.forEach(d=>{taken[d.id]=true;if(d.data().uid===uid)myNums.add(d.id)});
+      const free=NUMS.filter(n=>!taken[n]).length;
+      status.textContent=free?'Свободно номеров: '+free+' из '+NUMS.length:'Все номера открыты — жеребьёвка завершена!';
+      render();
+    },e=>{status.textContent='Не удалось загрузить номера: '+e.message});
+  }catch(e){status.textContent='Ошибка подключения к Firebase: '+e.message}
+})();
+</script>
+</body>
+</html>
